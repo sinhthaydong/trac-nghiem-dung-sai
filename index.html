@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trắc nghiệm Đúng Sai — KTTX</title>
+  <style>
+    :root {
+      --surface: #ffffff; --surface-soft: #f8fafc; --text: #0f172a; --muted: #475569;
+      --border: #cbd5e1; --primary: #0284c7; --primary-dark: #0369a1; --accent: #f59e0b;
+      --ok-bg: #dcfce7; --ok-text: #14532d; --bad-bg: #fee2e2; --bad-text: #7f1d1d;
+      --radius: 16px; --shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(135deg, #e0f2fe 0%, #f8fafc 45%, #fef3c7 100%);
+      color: var(--text); min-height: 100vh; font-size: 18px; line-height: 1.45;
+    }
+    .app-shell { max-width: 1120px; margin: 0 auto; padding: 16px 18px 56px; }
+    .top-bar, .bank-panel, .controls-strip, .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      box-shadow: var(--shadow); margin-bottom: 16px;
+    }
+    .top-bar { padding: 14px 18px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .brand-group, .hud-group, .toggle-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .brand-title { font-size: 1.25rem; font-weight: 800; color: var(--primary-dark); margin: 0; }
+    .topic-badge { background: #e0f2fe; color: var(--primary-dark); font-weight: 700; font-size: 0.9rem; padding: 4px 12px; border-radius: 999px; }
+    .hud-pill { background: var(--surface-soft); border: 2px solid var(--border); border-radius: 12px; padding: 6px 12px; display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 1rem; }
+    .hud-pill.timer-danger { background: var(--bad-bg); border-color: #dc2626; color: var(--bad-text); }
+    .btn {
+      border: 2px solid transparent; border-radius: 12px; padding: 9px 14px; font-size: 0.95rem;
+      font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn-mini { padding: 5px 9px; font-size: 0.85rem; border-radius: 9px; background: var(--surface); border-color: var(--border); color: var(--text); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-success { background: #16a34a; color: #fff; }
+    .btn-danger { background: #dc2626; color: #fff; }
+    .btn-outline { background: var(--surface); border-color: var(--border); color: var(--text); }
+    .btn-outline.active { background: #fef3c7; border-color: var(--accent); color: #78350f; }
+    .bank-panel { padding: 18px; }
+    .bank-save-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+    .bank-save-row input[type="text"] { flex: 1; min-width: 200px; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: 11px; font-size: 0.98rem; }
+    .pack-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 10px; margin-bottom: 12px; }
+    .pack-card { background: var(--surface-soft); border: 1.5px solid var(--border); border-left: 5px solid var(--primary); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+    .pack-meta { font-size: 0.86rem; color: var(--muted); }
+    .pack-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+    .editor-box textarea { width: 100%; min-height: 130px; padding: 12px; border: 1.5px solid var(--border); border-radius: 11px; font-family: monospace; font-size: 0.9rem; margin-top: 8px; }
+    .bank-status { font-size: 0.92rem; font-weight: 700; color: var(--primary-dark); margin-top: 8px; }
+    .bank-status.error { color: var(--bad-text); }
+    .controls-strip { padding: 12px 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .card { padding: 22px; }
+    .lead-box { background: #f0f9ff; border-left: 6px solid var(--primary); border-radius: 12px; padding: 14px 18px; margin-bottom: 18px; font-size: 1.15rem; font-weight: 600; }
+    .table-wrap { overflow-x: auto; border-radius: 14px; border: 2px solid var(--border); }
+    table.quiz-table { width: 100%; border-collapse: collapse; min-width: 620px; background: var(--surface); }
+    table.quiz-table th { background: #0f172a; color: #fff; padding: 14px 16px; text-align: left; }
+    table.quiz-table th.center { text-align: center; width: 150px; }
+    table.quiz-table td { padding: 14px 16px; border-top: 1px solid var(--border); vertical-align: middle; }
+    table.quiz-table tr.row-ok td { background: var(--ok-bg); }
+    table.quiz-table tr.row-bad td { background: var(--bad-bg); }
+    .stmt-flex { display: flex; align-items: flex-start; gap: 8px; }
+    .stmt-label { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%; background: #e2e8f0; font-weight: 800; flex-shrink: 0; }
+    .feedback-note { margin-top: 8px; font-size: 0.95rem; font-weight: 700; display: none; }
+    .row-ok .feedback-note { display: block; color: var(--ok-text); }
+    .row-bad .feedback-note { display: block; color: var(--bad-text); }
+    .choice-cell { text-align: center; }
+    .choice-btn { width: 78px; height: 58px; border-radius: 14px; border: 3px solid var(--border); background: var(--surface); font-size: 1.05rem; font-weight: 800; cursor: pointer; }
+    .choice-btn.selected-true { background: #0284c7; border-color: #0369a1; color: #fff; }
+    .choice-btn.selected-false { background: #d97706; border-color: #b45309; color: #fff; }
+    .choice-btn.correct-reveal { box-shadow: 0 0 0 4px rgba(22, 163, 74, 0.45); }
+    .action-footer { margin-top: 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .btn-giant { padding: 15px 28px; font-size: 1.2rem; border-radius: 16px; }
+    .end-screen { text-align: center; padding: 32px 20px; }
+    .score-big { font-size: 3.4rem; font-weight: 900; color: var(--primary-dark); margin: 8px 0; }
+    .praise-text { font-size: 1.35rem; font-weight: 700; color: #15803d; margin-bottom: 18px; }
+    .sound-float { position: fixed; right: 16px; bottom: 16px; z-index: 40; box-shadow: var(--shadow); }
+    #fireworksCanvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 30; display: none; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <canvas id="fireworksCanvas"></canvas>
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="brand-group">
+        <h1 class="brand-title">Trắc nghiệm Đúng Sai</h1>
+        <span class="topic-badge" id="topicBadge">KTTX</span>
+        <button type="button" class="btn btn-outline" id="btnToggleBank">📚 Kho gói câu hỏi</button>
+      </div>
+      <div class="hud-group">
+        <div class="hud-pill" id="qCounter">Câu 1/2</div>
+        <div class="hud-pill" id="scoreHud">Điểm: 0</div>
+        <div class="hud-pill" id="qTimerPill">
+          <span>⏱ Câu:</span><span id="qTimerText">45s</span>
+          <button type="button" class="btn-mini" id="btnToggleQTimer">⏸</button>
+          <button type="button" class="btn-mini" id="btnSubSec">-5s</button>
+          <button type="button" class="btn-mini" id="btnAddSec">+5s</button>
+        </div>
+        <div class="hud-pill">
+          <span>📚 Tổng:</span><span id="totalTimerText">05:00</span>
+          <button type="button" class="btn-mini" id="btnSubMin">-1p</button>
+          <button type="button" class="btn-mini" id="btnAddMin">+1p</button>
+        </div>
+      </div>
+    </header>
+
+    <section class="bank-panel hidden" id="bankPanel">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-bottom:10px;">
+        <strong style="color:var(--primary-dark);">📚 Kho lưu gói câu hỏi (localStorage)</strong>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-outline btn-mini" id="btnExportJson">⬇ Xuất JSON</button>
+          <label class="btn btn-outline btn-mini" style="cursor:pointer;">⬆ Nhập JSON <input type="file" id="importJsonInput" accept=".json,application/json" hidden /></label>
+          <button type="button" class="btn btn-outline btn-mini" id="btnRestoreSample">↺ Gói mẫu</button>
+        </div>
+      </div>
+      <div class="bank-save-row">
+        <input type="text" id="packNameInput" placeholder="Tên gói câu hỏi..." />
+        <input type="text" id="packTopicInput" placeholder="Chủ đề" style="max-width:150px;" />
+        <button type="button" class="btn btn-success" id="btnSavePack">💾 Lưu gói hiện tại</button>
+      </div>
+      <div class="pack-list" id="packList"></div>
+      <div class="editor-box">
+        <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;">
+          <strong style="font-size:0.95rem;">Nhập nhanh (Câu 1: ... / a) ... [Đ] hoặc [S]) hoặc JSON:</strong>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary btn-mini" id="btnParseText">⚡ Tách đề & Chơi</button>
+            <button type="button" class="btn btn-outline btn-mini" id="btnLoadEditorJson">📋 Nạp JSON</button>
+            <button type="button" class="btn btn-success btn-mini" id="btnApplyEditorJson">✓ Áp dụng JSON</button>
+          </div>
+        </div>
+        <textarea id="bankEditor"></textarea>
+      </div>
+      <div class="bank-status" id="bankStatus"></div>
+    </section>
+
+    <section class="controls-strip">
+      <div class="toggle-row">
+        <strong>Số ý / câu:</strong>
+        <button type="button" class="btn-mini" id="btnDecStmt">−</button>
+        <span id="stmtCountLabel" style="font-weight:800;min-width:48px;text-align:center;">5 ý</span>
+        <button type="button" class="btn-mini" id="btnIncStmt">+</button>
+      </div>
+      <div class="toggle-row">
+        <button type="button" class="btn btn-outline" id="btnAutoCheck">Tự động nhận đáp án: TẮT</button>
+        <button type="button" class="btn btn-outline" id="btnAutoNext">Tự động chuyển câu: TẮT</button>
+      </div>
+    </section>
+
+    <main class="card" id="gameScreen">
+      <div class="lead-box" id="leadBox"></div>
+      <div class="table-wrap">
+        <table class="quiz-table">
+          <thead><tr><th>Nội dung phát biểu</th><th class="center">ĐÚNG</th><th class="center">SAI</th></tr></thead>
+          <tbody id="statementBody"></tbody>
+        </table>
+      </div>
+      <div class="action-footer">
+        <div id="questionSummary" style="font-weight:700;color:var(--muted);">Đã chọn: 0/5 ý</div>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;">
+          <button type="button" class="btn btn-primary btn-giant" id="btnCheck">KIỂM TRA ĐÁP ÁN</button>
+          <button type="button" class="btn btn-success btn-giant hidden" id="btnNext">Câu tiếp theo →</button>
+        </div>
+      </div>
+    </main>
+
+    <section class="card end-screen hidden" id="endScreen">
+      <h2>Hoàn thành bài kiểm tra!</h2>
+      <div class="score-big" id="finalScore">0 điểm</div>
+      <div class="praise-text" id="finalPraise"></div>
+      <p id="finalDetail" style="color:var(--muted);margin-bottom:24px;"></p>
+      <button type="button" class="btn btn-primary btn-giant" id="btnReplay">Chơi lại</button>
+    </section>
+  </div>
+
+  <button type="button" class="btn btn-outline sound-float" id="btnSound">🔊 Âm thanh: BẬT</button>
+
+  <script>
+    const BANK_KEY = "SINHHOCTHAYDONG_DUNGSAI_PACKS_V1";
+    const SAMPLE_DATA = {
+      topic: "KTTX", defaultQuestionSeconds: 45, defaultTotalSeconds: 300,
+      questions: [
+        {
+          lead: "Câu 1: Quan sát cấu tạo và chức năng của tế bào nhân thực trong bài kiểm tra KTTX.",
+          statements: [
+            { label: "a", text: "Ti thể là bào quan tham gia chuyển hóa năng lượng cung cấp ATP.", answer: true, explain: "Đúng." },
+            { label: "b", text: "Màng sinh chất chỉ có ở tế bào thực vật.", answer: false, explain: "Sai." },
+            { label: "c", text: "Lục lạp thực hiện quang hợp ở các mô xanh.", answer: true, explain: "Đúng." },
+            { label: "d", text: "Ribôxôm là nơi tổng hợp prôtêin.", answer: true, explain: "Đúng." },
+            { label: "e", text: "Nhân tế bào chứa ADN ở sinh vật nhân thực.", answer: true, explain: "Đúng." }
+          ]
+        },
+        {
+          lead: "Câu 2: Kiến thức về hệ tuần hoàn và hô hấp ở người.",
+          statements: [
+            { label: "a", text: "Động mạch chủ mang máu giàu ôxi đi nuôi cơ thể.", answer: true, explain: "Đúng." },
+            { label: "b", text: "Mao mạch là nơi trao đổi khí và chất dinh dưỡng.", answer: true, explain: "Đúng." },
+            { label: "c", text: "Hồng cầu có chức năng chính là tạo kháng thể.", answer: false, explain: "Sai." },
+            { label: "d", text: "Khi hít vào, cơ hoành co lại và hạ thấp.", answer: true, explain: "Đúng." },
+            { label: "e", text: "Tĩnh mạch phổi mang máu giàu CO2 về tâm nhĩ trái.", answer: false, explain: "Sai." }
+          ]
