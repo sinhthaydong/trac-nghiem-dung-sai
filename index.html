@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SINHHOCTHAYDONG — Đúng / Sai</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
+    body { min-height: 100vh; padding: 20px; background: #dcfce7; color: #0f172a; }
+    .wrap { max-width: 980px; margin: 0 auto; background: #fff; border-radius: 18px; padding: 24px; box-shadow: 0 10px 25px rgba(0,0,0,.08); }
+    .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 16px; }
+    h1 { color: #166534; font-size: 1.55rem; }
+    .upload { display: block; border: 2px dashed #22c55e; background: #f0fdf4; border-radius: 14px; padding: 20px; text-align: center; cursor: pointer; margin-bottom: 14px; font-weight: 700; color: #166534; }
+    .upload input { display: none; }
+    .box { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 12px; padding: 14px; margin-bottom: 14px; transition: background .2s, border-color .2s; }
+    .box.all-ok { background: #dcfce7; border-color: #16a34a; color: #14532d; }
+    .box.all-bad { background: #fee2e2; border-color: #991b1b; color: #7f1d1d; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    input[type="text"] { flex: 1; min-width: 200px; padding: 9px 12px; border: 1px solid #94a3b8; border-radius: 10px; }
+    button { border: none; border-radius: 10px; padding: 9px 14px; font-weight: 700; cursor: pointer; background: #0284c7; color: #fff; }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    .g { background: #15803d; } .r { background: #dc2626; } .s { background: #475569; } .o { background: #fff; color: #0f172a; border: 2px solid #cbd5e1; }
+    .pack { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; background: #fff; border: 1px solid #e2e8f0; border-left: 4px solid #15803d; border-radius: 10px; padding: 10px 12px; margin-top: 8px; }
+    .msg { margin-bottom: 12px; padding: 10px 12px; border-radius: 10px; background: #eff6ff; color: #1e3a8a; font-weight: 600; display: none; }
+    .table-wrap.all-ok { outline: 3px solid #16a34a; border-radius: 10px; }
+    .table-wrap.all-bad { outline: 4px solid #7f1d1d; border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+    th, td { border: 1px solid #cbd5e1; padding: 10px 12px; text-align: left; }
+    th { background: #e0f2fe; color: #0369a1; }
+    .c { text-align: center; width: 120px; }
+    .ans { width: 84px; height: 42px; }
+    .ok { background: #dcfce7 !important; color: #166534 !important; }
+    .bad { background: #fee2e2 !important; color: #b91c1c !important; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <h1>SINHHOCTHAYDONG — ĐÚNG / SAI</h1>
+      <button type="button" class="o" id="btnSound">🔊 Âm thanh: BẬT</button>
+    </div>
+
+    <section id="setup">
+      <label class="upload">
+        Chọn file Word (.docx) bảng TT | Phát biểu | Đúng | Sai
+        <input type="file" id="fileDocx" accept=".docx" />
+      </label>
+      <div class="msg" id="msg"></div>
+
+      <div class="box">
+        <div class="row">
+          <input type="text" id="packName" placeholder="Tên gói câu hỏi..." />
+          <button type="button" class="g" id="btnSave">Lưu gói</button>
+          <button type="button" class="s" id="btnSample">2 câu mẫu</button>
+          <button type="button" class="g" id="btnStart">BẮT ĐẦU (<span id="cnt">2</span>)</button>
+        </div>
+        <div class="row" style="margin-top:10px;">
+          <label>Số ý/câu:
+            <select id="chunkSize">
+              <option value="5" selected>5 ý</option>
+              <option value="15">15 ý</option>
+            </select>
+          </label>
+        </div>
+        <div id="packs"></div>
+      </div>
+    </section>
+
+    <section id="game" class="hidden">
+      <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+        <strong id="hud">Câu 1/1 | Điểm: 0</strong>
+        <div class="row">
+          <button type="button" class="s" id="btnBack">Đổi đề</button>
+          <button type="button" class="o" id="btnPrev">← Câu trước</button>
+          <button type="button" id="btnCheck">Kiểm tra đáp án</button>
+          <button type="button" class="g" id="btnNext">Câu sau →</button>
+        </div>
+      </div>
+      <div class="box" id="lead"></div>
+      <div class="table-wrap" id="tableWrap">
+        <table>
+          <thead><tr><th>Phát biểu</th><th class="c">ĐÚNG</th><th class="c">SAI</th></tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const KEY = "SUNH_DS_MIN_V1";
+    const SAMPLE = [
+      { lead: "Câu 1 (Mẫu)", statements: [
+        { label: "1", text: "Ti thể tạo ATP cho tế bào.", answer: true },
+        { label: "2", text: "Màng sinh chất chỉ có ở thực vật.", answer: false },
+        { label: "3", text: "Lục lạp quang hợp ở mô xanh.", answer: true },
+        { label: "4", text: "Ribôxôm tổng hợp prôtêin.", answer: true },
+        { label: "5", text: "Nhân chứa ADN ở tế bào nhân thực.", answer: true }
+      ]},
+      { lead: "Câu 2 (Mẫu)", statements: [
+        { label: "6", text: "Động mạch chủ mang máu giàu O2.", answer: true },
+        { label: "7", text: "Mao mạch trao đổi khí và chất.", answer: true },
+        { label: "8", text: "Hồng cầu tạo kháng thể.", answer: false },
+        { label: "9", text: "Cơ hoành co khi hít vào.", answer: true },
+        { label: "10", text: "Tĩnh mạch phổi mang máu giàu CO2.", answer: false }
+      ]}
+    ];
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+    let rows = [], qs = [], st = [], qi = 0, score = 0, soundOn = true, audioCtx = null;
+
+    function playTone(freq, dur, delay = 0, type = "triangle") {
+      if (!soundOn) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const t = audioCtx.currentTime + delay;
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = type; o.frequency.setValueAtTime(freq, t);
+        g.gain.setValueAtTime(0.11, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(t); o.stop(t + dur + 0.02);
+      } catch {}
+    }
+    const soundOk = () => { playTone(784, 0.14, 0, "triangle"); playTone(1046.5, 0.22, 0.1, "triangle"); };
+    const soundBad = () => { playTone(210, 0.18, 0, "sawtooth"); playTone(130, 0.28, 0.14, "sawtooth"); };
+
+    function showMsg(t) { const e = $("msg"); e.textContent = t; e.style.display = "block"; }
+    function getPacks() { try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch { return []; } }
+    function setPacks(p) { localStorage.setItem(KEY, JSON.stringify(p)); renderPacks(); }
+
+    function groupQs(title, arr, size) {
+      const out = [];
+      for (let i = 0; i < arr.length; i += size) {
+        out.push({ lead: `${title} — Câu ${out.length + 1}`, statements: arr.slice(i, i + size) });
+      }
+      return out;
+    }
+
+    function renderPacks() {
+      const ps = getPacks();
+      $("packs").innerHTML = ps.length ? ps.map((p, i) => `
+        <div class="pack">
+          <strong>${esc(p.name)} (${p.rows.length} ý)</strong>
+          <div class="row">
+            <button type="button" class="g" onclick="playPack(${i})">Chơi</button>
+            <button type="button" class="r" onclick="delPack(${i})">Xóa</button>
+          </div>
+        </div>`).join("") : "<div style='margin-top:8px;color:#64748b;'>Chưa có gói lưu.</div>";
+    }
+    window.playPack = (i) => { const p = getPacks()[i]; if (!p) return; rows = p.rows; $("packName").value = p.name; start(); };
+    window.delPack = (i) => { const p = getPacks(); p.splice(i, 1); setPacks(p); };
+
+    $("fileDocx").onchange = async (e) => {
+      const f = e.target.files?.[0]; if (!f) return;
+      try {
+        const zip = await JSZip.loadAsync(await f.arrayBuffer());
+        const xml = await zip.file("word/document.xml").async("text");
+        const doc = new DOMParser().parseFromString(xml, "application/xml");
+        const txt = (n) => Array.from(n.getElementsByTagNameNS("*", "t")).map(x => x.textContent || "").join("").trim();
+        const parsed = [];
+        for (const tr of doc.getElementsByTagNameNS("*", "tr")) {
+          const c = Array.from(tr.getElementsByTagNameNS("*", "tc")).map(txt);
+          if (c.length < 2 || !c[1] || (c[0].toLowerCase() === "tt" && c[1].toLowerCase().includes("phát biểu"))) continue;
+          const fMark = /^(x|✓|✔|v|1)$/i.test((c[3] || "").trim());
+          parsed.push({ label: c[0] || String(parsed.length + 1), text: c[1], answer: !fMark });
+        }
+        if (!parsed.length) return showMsg("Không đọc được bảng trong file .docx.");
+        rows = parsed;
+        $("packName").value = f.name.replace(/\.docx$/i, "");
+        $("cnt").textContent = Math.ceil(rows.length / Number($("chunkSize").value));
+        showMsg(`Đã đọc ${rows.length} phát biểu (cột Đúng/Sai trống tạm đặt mặc định ĐÚNG).`);
+      } catch (err) { showMsg("Lỗi đọc file: " + err.message); }
+    };
+
+    function start() {
+      const size = Number($("chunkSize").value) || 5;
+      qs = rows.length ? groupQs($("packName").value || "Đề", rows, size) : SAMPLE;
+      st = qs.map(() => ({ sel: {}, done: false, allOk: false, allBad: false, marks: [] }));
+      qi = 0; score = 0;
+      $("setup").classList.add("hidden"); $("game").classList.remove("hidden");
+      renderQ();
+    }
+
+    function renderQ() {
+      const q = qs[qi], s = st[qi];
+      $("hud").textContent = `Câu ${qi + 1}/${qs.length} | Điểm: ${score}`;
+      $("lead").textContent = q.lead;
+      $("lead").classList.toggle("all-ok", s.done && s.allOk);
+      $("lead").classList.toggle("all-bad", s.done && s.allBad);
+      $("tableWrap").classList.toggle("all-ok", s.done && s.allOk);
+      $("tableWrap").classList.toggle("all-bad", s.done && s.allBad);
+      $("btnPrev").disabled = qi <= 0;
+      $("btnCheck").disabled = s.done;
+      $("btnNext").textContent = qi + 1 < qs.length ? "Câu sau →" : "Hoàn thành →";
+
+      $("tbody").innerHTML = q.statements.map((item, i) => {
+        const mk = s.marks[i] || "";
+        return `
+          <tr>
+            <td><strong>${esc(item.label)}.</strong> ${esc(item.text)}</td>
+            <td class="c"><button type="button" class="ans ${s.sel[i]===true?'g':''} ${mk==='ok-t'?'ok':mk==='bad-t'?'bad':''}" ${s.done?'disabled':''} onclick="pick(${i},true)">ĐÚNG</button></td>
+            <td class="c"><button type="button" class="ans ${s.sel[i]===false?'r':''} ${mk==='ok-f'?'ok':mk==='bad-f'?'bad':''}" ${s.done?'disabled':''} onclick="pick(${i},false)">SAI</button></td>
+          </tr>`;
+      }).join("");
+    }
+    window.pick = (i, v) => { if (st[qi].done) return; st[qi].sel[i] = st[qi].sel[i] === v ? undefined : v; renderQ(); };
+
+    $("btnCheck").onclick = () => {
+      const q = qs[qi], s = st[qi];
+      if (s.done) return;
+      s.done = true; s.marks = [];
+      let okCount = 0;
+      q.statements.forEach((item, i) => {
+        const picked = s.sel[i];
+        const ok = picked === item.answer;
+        if (ok) { score++; okCount++; }
+        if (picked === true) s.marks[i] = ok ? "ok-t" : "bad-t";
+        else if (picked === false) s.marks[i] = ok ? "ok-f" : "bad-f";
+        else s.marks[i] = "";
+      });
+      s.allOk = okCount === q.statements.length;
+      s.allBad = okCount === 0;
+      if (s.allOk) soundOk();
+      else if (s.allBad) soundBad();
+      renderQ();
+    };
+
+    $("btnPrev").onclick = () => { if (qi > 0) { qi--; renderQ(); } };
+    $("btnNext").onclick = () => {
+      if (qi + 1 < qs.length) { qi++; renderQ(); }
+      else { alert(`Xong! Điểm: ${score}`); $("btnBack").click(); }
+    };
+    $("btnBack").onclick = () => { $("game").classList.add("hidden"); $("setup").classList.remove("hidden"); };
+    $("btnSample").onclick = () => { rows = SAMPLE.flatMap(x => x.statements); $("packName").value = "Mẫu"; $("cnt").textContent = 2; showMsg("Đã nạp mẫu."); };
+    $("btnSave").onclick = () => { if (!rows.length) return showMsg("Chưa có dữ liệu để lưu."); const p = getPacks(); p.unshift({ name: $("packName").value || "Gói mới", rows }); setPacks(p); showMsg("Đã lưu gói."); };
+    $("btnStart").onclick = start;
+    $("btnSound").onclick = () => { soundOn = !soundOn; $("btnSound").textContent = soundOn ? "🔊 Âm thanh: BẬT" : "🔇 Âm thanh: TẮT"; };
+    renderPacks();
+  </script>
+</body>
+</html>
