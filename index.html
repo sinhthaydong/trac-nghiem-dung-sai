@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SINHHOCTHAYDONG — Đúng / Sai</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    body { min-height: 100vh; padding: 20px; background: #dcfce7; color: #0f172a; }
+    .wrap { max-width: 1220px; margin: 0 auto; background: #fff; border-radius: 18px; padding: 24px; box-shadow: 0 10px 25px rgba(0,0,0,.08); transition: background .2s, box-shadow .2s; }
+    .wrap.all-ok { background: #f0fdf4; box-shadow: 0 0 0 4px #16a34a, 0 14px 30px rgba(22, 163, 74, .22); }
+    .wrap.all-bad { background: #fef2f2; box-shadow: 0 0 0 5px #7f1d1d, 0 14px 30px rgba(127, 29, 29, .32); }
+    .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 16px; }
+    h1 { color: #166534; font-size: 1.55rem; }
+    .upload { display: block; border: 2px dashed #22c55e; background: #f0fdf4; border-radius: 14px; padding: 20px; text-align: center; cursor: pointer; margin-bottom: 14px; font-weight: 700; color: #166534; }
+    .upload input { display: none; }
+    .box { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 12px; padding: 14px; margin-bottom: 14px; transition: background .2s, border-color .2s, color .2s; }
+    .box.all-ok { background: #16a34a !important; border-color: #14532d !important; color: #ffffff !important; }
+    .box.all-bad { background: #7f1d1d !important; border-color: #450a0a !important; color: #ffffff !important; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    input[type="text"] { flex: 1; min-width: 200px; padding: 9px 12px; border: 1px solid #94a3b8; border-radius: 10px; }
+    select, input[type="number"] { padding: 7px 10px; border: 1px solid #94a3b8; border-radius: 8px; background: #fff; font-weight: 700; }
+    input[type="number"] { width: 76px; text-align: center; }
+    button { border: none; border-radius: 10px; padding: 9px 14px; font-weight: 700; cursor: pointer; background: #0284c7; color: #fff; }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    .g { background: #15803d; } .r { background: #dc2626; } .s { background: #475569; } .o { background: #fff; color: #0f172a; border: 2px solid #cbd5e1; }
+    .o.active-auto { background: #ecfdf5; color: #166534; border-color: #16a34a; }
+    .o.paused { background: #fef3c7; color: #92400e; border-color: #d97706; }
+    .pack { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; background: #fff; border: 1px solid #e2e8f0; border-left: 4px solid #15803d; border-radius: 10px; padding: 10px 12px; margin-top: 8px; }
+    .msg { margin-bottom: 12px; padding: 10px 12px; border-radius: 10px; background: #eff6ff; color: #1e3a8a; font-weight: 600; display: none; white-space: pre-wrap; }
+    .msg.warn { background: #fef3c7; color: #78350f; border: 1px solid #f59e0b; }
+    .timer-pill { display: inline-flex; align-items: center; gap: 6px; background: #f1f5f9; border: 1.5px solid #cbd5e1; border-radius: 10px; padding: 5px 10px; font-weight: 800; }
+    .timer-pill.urgent { background: #fee2e2; border-color: #991b1b; color: #7f1d1d; }
+    .btn-mini { padding: 5px 8px; font-size: 0.8rem; border-radius: 7px; }
+    .table-wrap { border-radius: 12px; padding: 4px; transition: background .2s, box-shadow .2s; }
+    .table-wrap.all-ok { background: #16a34a; box-shadow: 0 0 0 3px #14532d; }
+    .table-wrap.all-bad { background: #7f1d1d; box-shadow: 0 0 0 4px #450a0a; }
+    .table-wrap.all-ok tbody tr td { background: #dcfce7; color: #14532d; border-color: #16a34a; }
+    .table-wrap.all-bad tbody tr td { background: #fee2e2; color: #7f1d1d; border-color: #7f1d1d; }
+    table { width: 100%; border-collapse: collapse; margin-top: 4px; background: #fff; border-radius: 10px; overflow: hidden; }
+    table { table-layout: fixed; }
+    th, td { border: 1px solid #cbd5e1; padding: 10px 8px; text-align: left; }
+    th { background: #e0f2fe; color: #0369a1; font-size: 0.88rem; line-height: 1.25; text-align: center; }
+    th:first-child { text-align: left; }
+    .stmt-cell { font-size: 18px; font-weight: 700; line-height: 1.45; word-break: break-word; }
+    .c-choice { text-align: center; width: 148px; padding: 8px 6px; vertical-align: middle; }
+    .choice-pair { display: flex; gap: 6px; justify-content: center; align-items: center; }
+    .c-act { text-align: center; width: 92px; padding-left: 4px; padding-right: 4px; vertical-align: middle; }
+    .ans { width: 62px; height: 38px; font-size: 0.86rem; padding: 0; }
+    .picked-t { background: #0284c7 !important; color: #ffffff !important; border: 2px solid #0369a1 !important; }
+    .picked-f { background: #d97706 !important; color: #ffffff !important; border: 2px solid #b45309 !important; }
+    .ok { background: #16a34a !important; color: #ffffff !important; border: 2px solid #14532d !important; font-size: 1.35rem; }
+    .bad { background: #7f1d1d !important; color: #ffffff !important; border: 2px solid #450a0a !important; font-size: 1.35rem; }
+    .row-ok td { background: #dcfce7 !important; }
+    .row-bad td { background: #fee2e2 !important; }
+    .btn-row-check { padding: 6px 6px; font-size: 0.78rem; border-radius: 8px; background: #0f766e; color: #fff; white-space: nowrap; }
+    .badge-ok { display: inline-block; padding: 4px 6px; border-radius: 8px; background: #16a34a; color: #fff; font-size: 0.78rem; font-weight: 800; white-space: nowrap; }
+    .badge-bad { display: inline-block; padding: 4px 6px; border-radius: 8px; background: #7f1d1d; color: #fff; font-size: 0.78rem; font-weight: 800; white-space: nowrap; }
+    .badge-skip { display: inline-block; padding: 4px 6px; border-radius: 8px; background: #64748b; color: #fff; font-size: 0.76rem; font-weight: 700; white-space: nowrap; }
+    .c-rev { text-align: center; width: 96px; padding-left: 4px; padding-right: 4px; }
+    .ans-pill-t { display: inline-block; padding: 4px 7px; border-radius: 8px; background: #0284c7; color: #fff; font-size: 0.78rem; font-weight: 800; white-space: nowrap; }
+    .ans-pill-f { display: inline-block; padding: 4px 7px; border-radius: 8px; background: #d97706; color: #fff; font-size: 0.78rem; font-weight: 800; white-space: nowrap; }
+    .ans-pill-none { display: inline-block; padding: 4px 6px; border-radius: 8px; background: #e2e8f0; color: #475569; font-size: 0.74rem; font-weight: 700; white-space: nowrap; }
+    .btn-reveal-active { background: #7c3aed !important; color: #fff !important; }
+    .key-hint { font-size: 0.88rem; font-weight: 600; color: #475569; margin-top: 4px; }
+    .feedback-banner { margin-top: 10px; padding: 10px 14px; border-radius: 10px; font-weight: 800; display: none; }
+    .feedback-banner.all-ok { display: block; background: #15803d; color: #fff; }
+    .feedback-banner.all-bad { display: block; background: #7f1d1d; color: #fff; }
+    .feedback-banner.partial { display: block; background: #fef3c7; color: #78350f; border: 1px solid #f59e0b; }
+    .hidden { display: none; }
+    @media (max-width: 640px) {
+      .stmt-cell { font-size: 16px; }
+      th, td { padding: 8px 4px; }
+      th { font-size: 0.76rem; }
+      .c-choice { width: 108px; padding: 6px 4px; }
+      .choice-pair { gap: 4px; }
+      .c-act { width: 72px; }
+      .c-rev { width: 74px; }
+      .ans { width: 48px; height: 36px; font-size: 0.78rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap" id="wrapCard">
+    <div class="top">
+      <h1>SINHHOCTHAYDONG — ĐÚNG / SAI</h1>
+      <div class="row">
+        <button type="button" class="o" id="btnAutoRow">⚡ Tự kiểm tra từng ý: TẮT</button>
+        <button type="button" class="o" id="btnSound">🔊 Âm thanh: BẬT</button>
+      </div>
+    </div>
+
+    <section id="setup">
+      <label class="upload">
+        Chọn file Word (.docx), PDF (.pdf) hoặc Ảnh (PNG/JPG/WEBP) bảng TT | Phát biểu | Đúng | Sai
+        <input type="file" id="fileDocx" accept=".docx,.pdf,application/pdf,image/*" />
+      </label>
+      <div class="msg" id="msg"></div>
+      <div class="box hidden" id="ocrBox" style="border-color:#0284c7;background:#f0f9ff;">
+        <div style="font-weight:800;color:#0369a1;margin-bottom:6px;">Xem / sửa văn bản trích từ PDF hoặc Ảnh (kiểm tra khóa Đúng/Sai trước khi nạp):</div>
+        <textarea id="ocrText" rows="8" style="width:100%;padding:10px;border:1px solid #94a3b8;border-radius:10px;font-size:14px;line-height:1.45;background:#fff;"></textarea>
+        <div class="row" style="margin-top:8px;">
+          <button type="button" class="g" id="btnApplyOcr">Nạp vào đề</button>
+          <button type="button" class="s" id="btnCloseOcr">Đóng</button>
+        </div>
+      </div>
+
+      <div class="box">
+        <div class="row">
+          <input type="text" id="packName" placeholder="Tên gói câu hỏi..." />
+          <button type="button" class="g" id="btnSave">Lưu gói</button>
+          <button type="button" class="s" id="btnSample">2 câu mẫu</button>
+          <button type="button" class="g" id="btnStart">BẮT ĐẦU (<span id="cnt">2</span>)</button>
+        </div>
+        <div class="row" style="margin-top:10px;">
+          <label>Số ý/câu:
+            <select id="chunkSize">
+              <option value="5" selected>5 ý</option>
+              <option value="15">15 ý</option>
+            </select>
+          </label>
+          <label>Số ý cả bài:
+            <input type="number" id="totalItemsInput" min="0" value="0" title="0 = lấy tất cả ý hiện có" />
+            <small style="color:#475569;">(0 = tất cả)</small>
+          </label>
+          <label>Thời gian/câu (giây):
+            <input type="number" id="qSecInput" min="0" max="600" value="45" title="0 = không giới hạn thời gian" />
+            <small style="color:#475569;">(0 = tắt)</small>
+          </label>
+        </div>
+        <div id="packs"></div>
+      </div>
+    </section>
+
+    <section id="game" class="hidden">
+      <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+        <div class="row">
+          <strong id="hud">Câu 1/1 | Điểm: 0</strong>
+          <div class="timer-pill" id="timerPill">
+            <span>⏱ <span id="qTimeText">45s</span></span>
+            <button type="button" class="o btn-mini" id="btnPause">⏸ Dừng</button>
+            <button type="button" class="o btn-mini" id="btnSub5">-5s</button>
+            <button type="button" class="o btn-mini" id="btnAdd5">+5s</button>
+            <button type="button" class="o btn-mini" id="btnResetTimer">Đặt lại</button>
+          </div>
+        </div>
+        <div class="row">
+          <button type="button" class="s" id="btnBack">Đổi đề</button>
+          <button type="button" class="o" id="btnPrev">← Câu trước</button>
+          <button type="button" id="btnCheck">Kiểm tra đáp án</button>
+          <button type="button" class="o" id="btnRevealAns">Hiển thị đáp án</button>
+          <button type="button" class="g" id="btnNext">Câu sau →</button>
+        </div>
+      </div>
+      <div class="box" id="lead"></div>
+      <div class="feedback-banner" id="feedbackBanner"></div>
+      <div class="table-wrap" id="tableWrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Phát biểu</th>
+              <th class="c-choice">ĐÚNG / SAI</th>
+              <th class="c-act">Kiểm tra ý</th>
+              <th class="c-rev">Hiển thị đáp án</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const KEY = "SUNH_DS_MIN_V11";
+    const SAMPLE = [
+      { lead: "Câu 1 (Mẫu)", statements: [
+        { label: "1", text: "Ti thể tạo ATP cho tế bào.", answer: true },
+        { label: "2", text: "Màng sinh chất chỉ có ở thực vật.", answer: false },
+        { label: "3", text: "Lục lạp quang hợp ở mô xanh.", answer: true },
+        { label: "4", text: "Ribôxôm tổng hợp prôtêin.", answer: true },
+        { label: "5", text: "Nhân chứa ADN ở tế bào nhân thực.", answer: true }
+      ]},
+      { lead: "Câu 2 (Mẫu)", statements: [
+        { label: "6", text: "Động mạch chủ mang máu giàu O2.", answer: true },
+        { label: "7", text: "Mao mạch trao đổi khí và chất.", answer: true },
+        { label: "8", text: "Hồng cầu tạo kháng thể.", answer: false },
+        { label: "9", text: "Cơ hoành co khi hít vào.", answer: true },
+        { label: "10", text: "Tĩnh mạch phổi mang máu giàu CO2.", answer: false }
+      ]}
+    ];
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+    const markRe = /^(x|✓|✔|v|true|đúng|1|\[\s*[x✓✔vđ]\s*\]|\(\s*[x✓✔vđ]\s*\))$/i;
+
+    let rows = [], qs = [], st = [], qi = 0, score = 0, soundOn = true, autoRowCheck = false, audioCtx = null;
+    let qLimitSec = 45, qLeftSec = 45, timerPaused = false;
+
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playTone(freq, dur, delay = 0, type = "triangle", gainPeak = 0.16) {
+      if (!soundOn) return;
+      try {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const t = ctx.currentTime + delay;
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = type;
+        o.frequency.setValueAtTime(freq, t);
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.exponentialRampToValueAtTime(gainPeak, t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        o.connect(g);
+        g.connect(ctx.destination);
+        o.start(t);
+        o.stop(t + dur + 0.03);
+      } catch {}
+    }
+    const soundOk = () => {
+      playTone(784, 0.16, 0, "triangle", 0.18);
+      playTone(1046.5, 0.28, 0.12, "triangle", 0.2);
+    };
+    const soundBad = () => {
+      playTone(190, 0.22, 0, "sawtooth", 0.18);
+      playTone(110, 0.36, 0.16, "sawtooth", 0.22);
+    };
+
+    function showMsg(t, isWarn = false) {
+      const e = $("msg");
+      e.textContent = t;
+      e.className = "msg" + (isWarn ? " warn" : "");
+      e.style.display = "block";
+    }
+    function getPacks() { try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch { return []; } }
+    function setPacks(p) { localStorage.setItem(KEY, JSON.stringify(p)); renderPacks(); }
+
+    function getEffectiveRows() {
+      const base = rows.length ? rows : SAMPLE.flatMap(x => x.statements);
+      const limit = Math.max(0, parseInt($("totalItemsInput").value, 10) || 0);
+      return limit > 0 ? base.slice(0, limit) : base;
+    }
+
+    function groupQs(title, arr, size) {
+      const out = [];
+      for (let i = 0; i < arr.length; i += size) {
+        out.push({ lead: `${title} — Câu ${out.length + 1}`, statements: arr.slice(i, i + size) });
+      }
+      return out;
+    }
+
+    function updateCount() {
+      const size = Number($("chunkSize").value) || 5;
+      const effRows = getEffectiveRows();
+      $("cnt").textContent = Math.max(1, Math.ceil(effRows.length / size));
+    }
+
+    function renderPacks() {
+      const ps = getPacks();
+      $("packs").innerHTML = ps.length ? ps.map((p, i) => `
+        <div class="pack">
+          <strong>${esc(p.name)} (${p.rows.length} ý)</strong>
+          <div class="row">
+            <button type="button" class="g" onclick="playPack(${i})">Chơi</button>
+            <button type="button" class="r" onclick="delPack(${i})">Xóa</button>
+          </div>
+        </div>`).join("") : "<div style='margin-top:8px;color:#64748b;'>Chưa có gói lưu.</div>";
+    }
+    window.playPack = (i) => { const p = getPacks()[i]; if (!p) return; rows = p.rows; $("packName").value = p.name; updateCount(); start(); };
+    window.delPack = (i) => { const p = getPacks(); p.splice(i, 1); setPacks(p); };
+
+    function parseTextToRows(rawText) {
+      const lines = String(rawText || "").split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      const parsed = [];
+      let missingKey = 0;
+
+      for (const line of lines) {
+        if (/^tt\b.*phát\s*biểu/i.test(line)) continue;
+        // Try pipe / tab / semicolon delimited table row first
+        let parts = line.includes("|") ? line.split("|").map(s => s.trim())
+                  : line.includes("\t") ? line.split("\t").map(s => s.trim())
+                  : null;
+        let label = "", text = "", cTrue = "", cFalse = "";
+
+        if (parts && parts.length >= 2) {
+          label = parts[0] || String(parsed.length + 1);
+          text = parts[1] || "";
+          cTrue = parts[2] || "";
+          cFalse = parts[3] || "";
+        } else {
+          // Try matching: "1. Phát biểu ... [ĐÚNG/SAI]" or trailing (Đ)/(S) or x ở cột Đúng/Sai
+          const m = line.match(/^(\d+[a-zA-Z]?)\s*[.):-]\s*(.+)$/);
+          if (!m) continue;
+          label = m[1];
+          text = m[2].trim();
+          const tailMatch = text.match(/(?:\[|\(|\s*-\s*)(đúng|sai|đ|s|true|false)\s*(?:\]|\))?\s*$/i);
+          if (tailMatch) {
+            const k = tailMatch[1].toLowerCase();
+            if (k === "đúng" || k === "đ" || k === "true") cTrue = "x";
+            else cFalse = "x";
+            text = text.slice(0, tailMatch.index).trim();
+          }
+        }
+        if (!text) continue;
+        const isTrue = markRe.test(cTrue) || /^đúng$/i.test(cTrue);
+        const isFalse = markRe.test(cFalse) || /^sai$/i.test(cFalse);
+        let answer = null;
+        if (isTrue && !isFalse) answer = true;
+        else if (isFalse && !isTrue) answer = false;
+        else missingKey++;
+        parsed.push({ label: label || String(parsed.length + 1), text, answer });
+      }
+      return { parsed, missingKey };
+    }
+
+    async function ocrCanvas(canvas) {
+      if (!window.Tesseract) throw new Error("Chưa tải được thư viện OCR Tesseract.js.");
+      const res = await window.Tesseract.recognize(canvas, "vie+eng");
+      return res?.data?.text || "";
+    }
+
+    async function extractPdfTextOrImages(file) {
+      if (!window.pdfjsLib) throw new Error("Chưa tải được thư viện PDF.js.");
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+      const pdf = await window.pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+      let textChunks = [];
+      for (let p = 1; p <= pdf.numPages; p++) {
+        showMsg(`Đang đọc PDF trang ${p}/${pdf.numPages}...`);
+        const page = await pdf.getPage(p);
+        const content = await page.getTextContent();
+        const pageText = content.items.map(it => it.str).join(" ").trim();
+        if (pageText.length >= 25) {
+          textChunks.push(pageText);
+        } else {
+          const vp = page.getViewport({ scale: 2.0 });
+          const canvas = document.createElement("canvas");
+          canvas.width = vp.width; canvas.height = vp.height;
+          await page.render({ canvasContext: canvas.getContext("2d"), viewport: vp }).promise;
+          showMsg(`PDF trang ${p}/${pdf.numPages} là ảnh scan — đang OCR...`);
+          textChunks.push(await ocrCanvas(canvas));
+        }
+      }
+      return textChunks.join("\n");
+    }
+
+    async function extractImageText(file) {
+      showMsg("Đang nhận diện chữ (OCR) từ ảnh...");
+      const img = new Image();
+      const url = URL.createObjectURL(file);
+      try {
+        await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
+        const canvas = document.createElement("canvas");
+        const scale = img.naturalWidth < 1200 ? 1.6 : 1.0;
+        canvas.width = Math.round(img.naturalWidth * scale);
+        canvas.height = Math.round(img.naturalHeight * scale);
+        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+        return await ocrCanvas(canvas);
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    }
+
+    function applyParsedRows(parsed, missingKey, packTitle, sourceLabel) {
+      rows = parsed;
+      $("packName").value = packTitle;
+      updateCount();
+      if (missingKey > 0) {
+        showMsg(`Đã đọc ${rows.length} phát biểu từ ${sourceLabel}. Cảnh báo: ${missingKey} ý chưa có khóa (hoặc đánh dấu cả 2 cột) nên sẽ không cộng điểm nếu chưa điền khóa.`, true);
+      } else {
+        showMsg(`Đã đọc đủ khóa cho ${rows.length} phát biểu từ ${sourceLabel}.`);
+      }
+    }
+
+    $("btnApplyOcr").onclick = () => {
+      const { parsed, missingKey } = parseTextToRows($("ocrText").value);
+      if (!parsed.length) return showMsg("Không tách được dòng phát biểu hợp lệ. Hãy kiểm tra lại định dạng (VD: 1 | Nội dung | x | ).", true);
+      $("ocrBox").classList.add("hidden");
+      applyParsedRows(parsed, missingKey, $("packName").value || "Đề OCR", "văn bản PDF/Ảnh");
+    };
+    $("btnCloseOcr").onclick = () => $("ocrBox").classList.add("hidden");
+
+    $("fileDocx").onchange = async (e) => {
+      const f = e.target.files?.[0]; if (!f) return;
+      const baseName = f.name.replace(/\.(docx|pdf|png|jpe?g|webp|bmp|gif)$/i, "");
+      try {
+        if (/\.docx$/i.test(f.name)) {
+          const zip = await JSZip.loadAsync(await f.arrayBuffer());
+          const entry = zip.file("word/document.xml");
+          if (!entry) return showMsg("File .docx không có word/document.xml.", true);
+          const xml = await entry.async("text");
+          const doc = new DOMParser().parseFromString(xml, "application/xml");
+          const txt = (n) => Array.from(n.getElementsByTagNameNS("*", "t")).map(x => x.textContent || "").join("").trim();
+          const parsed = [];
+          let missingKey = 0;
+
+          for (const tr of doc.getElementsByTagNameNS("*", "tr")) {
+            const c = Array.from(tr.getElementsByTagNameNS("*", "tc")).map(txt);
+            if (c.length < 2 || !c[1] || (c[0].toLowerCase() === "tt" && c[1].toLowerCase().includes("phát biểu"))) continue;
+            const isTrue = markRe.test((c[2] || "").trim());
+            const isFalse = markRe.test((c[3] || "").trim());
+            let answer = null;
+            if (isTrue && !isFalse) answer = true;
+            else if (isFalse && !isTrue) answer = false;
+            else missingKey++;
+            parsed.push({ label: c[0] || String(parsed.length + 1), text: c[1], answer });
+          }
+
+          if (!parsed.length) return showMsg("Không đọc được bảng TT | Phát biểu | Đúng | Sai trong file .docx.", true);
+          applyParsedRows(parsed, missingKey, baseName, "bảng Word");
+        } else if (/\.pdf$/i.test(f.name) || f.type === "application/pdf") {
+          const text = await extractPdfTextOrImages(f);
+          $("packName").value = baseName;
+          $("ocrText").value = text;
+          $("ocrBox").classList.remove("hidden");
+          const { parsed, missingKey } = parseTextToRows(text);
+          if (parsed.length) {
+            applyParsedRows(parsed, missingKey, baseName, "PDF (đã mở khung rà soát)");
+          } else {
+            showMsg("Đã trích xuất PDF vào ô bên dưới. Hãy rà soát/định dạng lại rồi bấm Nạp vào đề.", true);
+          }
+        } else if (f.type.startsWith("image/") || /\.(png|jpe?g|webp|bmp|gif)$/i.test(f.name)) {
+          const text = await extractImageText(f);
+          $("packName").value = baseName;
+          $("ocrText").value = text;
+          $("ocrBox").classList.remove("hidden");
+          const { parsed, missingKey } = parseTextToRows(text);
+          if (parsed.length) {
+            applyParsedRows(parsed, missingKey, baseName, "Ảnh OCR (đã mở khung rà soát)");
+          } else {
+            showMsg("Đã OCR ảnh vào ô bên dưới. Hãy rà soát/định dạng lại rồi bấm Nạp vào đề.", true);
+          }
+        } else {
+          showMsg("Chỉ hỗ trợ file .docx, .pdf hoặc ảnh.", true);
+        }
+      } catch (err) { showMsg("Lỗi đọc file: " + err.message, true); }
+      e.target.value = "";
+    };
+
+    function resetTimerTick() { lastTimerTick = Date.now(); timerCarryMs = 0; }
+    function renderTimer() {
+      const pill = $("timerPill");
+      if (qLimitSec <= 0) {
+        $("qTimeText").textContent = "∞";
+        pill.classList.remove("urgent");
+      } else {
+        $("qTimeText").textContent = `${qLeftSec}s`;
+        pill.classList.toggle("urgent", qLeftSec <= 10 && !st[qi]?.done);
+      }
+      $("btnPause").textContent = timerPaused ? "▶ Tiếp tục" : "⏸ Dừng";
+      $("btnPause").classList.toggle("paused", timerPaused);
+    }
+
+    function start() {
+      ensureAudio();
+      const size = Number($("chunkSize").value) || 5;
+      const effRows = getEffectiveRows();
+      qs = groupQs($("packName").value || "Đề", effRows, size);
+      qLimitSec = Math.max(0, parseInt($("qSecInput").value, 10) || 0);
+      st = qs.map((q) => ({
+        sel: {},
+        checked: {},
+        marks: {},
+        done: false,
+        allOk: false,
+        allBad: false,
+        okCount: 0,
+        gradableCount: 0,
+        showAnswers: false,
+        timeLeft: qLimitSec
+      }));
+      qi = 0; score = 0; timerPaused = false; resetTimerTick();
+      $("setup").classList.add("hidden"); $("game").classList.remove("hidden");
+      renderQ();
+    }
+
+    function applyFeedbackClasses(s) {
+      const isOk = Boolean(s.done && s.allOk);
+      const isBad = Boolean(s.done && s.allBad);
+      $("wrapCard").classList.toggle("all-ok", isOk);
+      $("wrapCard").classList.toggle("all-bad", isBad);
+      $("lead").classList.toggle("all-ok", isOk);
+      $("lead").classList.toggle("all-bad", isBad);
+      $("tableWrap").classList.toggle("all-ok", isOk);
+      $("tableWrap").classList.toggle("all-bad", isBad);
+
+      const banner = $("feedbackBanner");
+      banner.className = "feedback-banner";
+      if (!s.done) {
+        banner.textContent = "";
+        return;
+      }
+      if (isOk) {
+        banner.classList.add("all-ok");
+        banner.textContent = `✓ Đúng toàn bộ câu (${s.okCount}/${s.gradableCount} ý)`;
+      } else if (isBad) {
+        banner.classList.add("all-bad");
+        banner.textContent = `✗ Sai toàn bộ câu (0/${s.gradableCount} ý)`;
+      } else {
+        banner.classList.add("partial");
+        banner.textContent = `Đúng ${s.okCount}/${s.gradableCount} ý`;
+      }
+    }
+
+    function renderChoiceBtn(s, i, isTrueBtn) {
+      const picked = s.sel[i];
+      const rowDone = Boolean(s.checked[i]);
+      const mk = s.marks[i] || "";
+      const val = isTrueBtn;
+      const label = isTrueBtn ? "ĐÚNG" : "SAI";
+
+      if (rowDone) {
+        if (picked !== val) {
+          return `<button type="button" class="ans hidden" disabled></button>`;
+        }
+        const cls = mk === (isTrueBtn ? "ok-t" : "ok-f") ? "ok" : "bad";
+        const icon = cls === "ok" ? "✓" : "✗";
+        return `<button type="button" class="ans ${cls}" disabled>${icon}</button>`;
+      }
+
+      if (picked !== undefined && picked !== val) {
+        return `<button type="button" class="ans hidden" disabled></button>`;
+      }
+
+      const pickCls = picked === val ? (isTrueBtn ? "picked-t" : "picked-f") : "";
+      return `<button type="button" class="ans ${pickCls}" onclick="pick(${i},${val})">${label}</button>`;
+    }
+
+    function renderChoiceCell(s, i) {
+      return `<td class="c-choice"><div class="choice-pair">${renderChoiceBtn(s, i, true)}${renderChoiceBtn(s, i, false)}</div></td>`;
+    }
+
+    function renderRowActionCell(s, i) {
+      if (s.checked[i]) {
+        const mk = s.marks[i];
+        if (mk === "ok-t" || mk === "ok-f") return `<td class="c-act"><span class="badge-ok">✓ Đúng</span></td>`;
+        if (mk === "bad-t" || mk === "bad-f") return `<td class="c-act"><span class="badge-bad">✗ Sai</span></td>`;
+        return `<td class="c-act"><span class="badge-skip">Không khóa</span></td>`;
+      }
+      const hasPick = s.sel[i] !== undefined;
+      return `<td class="c-act"><button type="button" class="btn-row-check" ${hasPick ? "" : "disabled"} onclick="checkRow(${i}, false)">Kiểm tra</button></td>`;
+    }
+
+    function renderQ() {
+      const q = qs[qi], s = st[qi];
+      qLeftSec = s.timeLeft ?? qLimitSec;
+      $("hud").textContent = `Câu ${qi + 1}/${qs.length} | Điểm: ${score}`;
+      $("lead").textContent = q.lead;
+      applyFeedbackClasses(s);
+      renderTimer();
+      $("btnPrev").disabled = qi <= 0;
+      $("btnCheck").disabled = s.done;
+      $("btnRevealAns").classList.toggle("btn-reveal-active", Boolean(s.showAnswers));
+      $("btnRevealAns").textContent = s.showAnswers ? "Ẩn đáp án" : "Hiển thị đáp án";
+      $("btnNext").textContent = qi + 1 < qs.length ? "Câu sau →" : "Hoàn thành →";
+
+      $("tbody").innerHTML = q.statements.map((item, i) => {
+        const rowDone = Boolean(s.checked[i]);
+        const mk = s.marks[i] || "";
+        const rowCls = rowDone ? ((mk === "ok-t" || mk === "ok-f") ? "row-ok" : (mk === "bad-t" || mk === "bad-f") ? "row-bad" : "") : "";
+        const keyText = rowDone
+          ? (item.answer === null ? "Chưa khóa (không chấm)" : `Đáp án: ${item.answer ? "ĐÚNG" : "SAI"}`)
+          : "";
+        let revHtml = '<span style="color:#94a3b8;font-size:0.85rem;">—</span>';
+        if (s.showAnswers) {
+          if (item.answer === true) revHtml = '<span class="ans-pill-t">ĐÚNG</span>';
+          else if (item.answer === false) revHtml = '<span class="ans-pill-f">SAI</span>';
+          else revHtml = '<span class="ans-pill-none">Chưa khóa</span>';
+        }
+        return `
+          <tr class="${rowCls}">
+            <td class="stmt-cell">
+              <strong>${esc(item.label)}.</strong> ${esc(item.text)}
+              ${keyText ? `<div class="key-hint">${esc(keyText)}</div>` : ""}
+            </td>
+            ${renderChoiceCell(s, i)}
+            ${renderRowActionCell(s, i)}
+            <td class="c-rev">${revHtml}</td>
+          </tr>`;
+      }).join("");
+    }
+
+    function finalizeQuestionIfAllChecked(q, s, playWholeFeedback) {
+      if (s.done) return;
+      if (Object.keys(s.checked).length < q.statements.length) return;
+      let okCount = 0, gradableCount = 0;
+      q.statements.forEach((item, i) => {
+        if (item.answer === null) return;
+        gradableCount++;
+        const mk = s.marks[i] || "";
+        if (mk === "ok-t" || mk === "ok-f") okCount++;
+      });
+      s.done = true;
+      s.okCount = okCount;
+      s.gradableCount = gradableCount;
+      s.allOk = gradableCount > 0 && okCount === gradableCount;
+      s.allBad = gradableCount > 0 && okCount === 0;
+      if (playWholeFeedback) {
+        if (s.allOk) soundOk();
+        else if (s.allBad) soundBad();
+      }
+    }
+
+    window.checkRow = (i, playWholeFeedback = false) => {
+      ensureAudio();
+      const q = qs[qi], s = st[qi];
+      if (s.checked[i]) return;
+      const item = q.statements[i];
+      const picked = s.sel[i];
+      if (picked === undefined) return;
+
+      s.checked[i] = true;
+      if (item.answer === null) {
+        s.marks[i] = "skip";
+      } else {
+        const ok = picked === item.answer;
+        if (ok) score++;
+        s.marks[i] = picked === true ? (ok ? "ok-t" : "bad-t") : (ok ? "ok-f" : "bad-f");
+        if (ok) soundOk();
+        else soundBad();
+      }
+      finalizeQuestionIfAllChecked(q, s, playWholeFeedback);
+      renderQ();
+    };
+
+    window.pick = (i, v) => {
+      ensureAudio();
+      const s = st[qi];
+      if (s.checked[i]) return;
+      s.sel[i] = s.sel[i] === v ? undefined : v;
+      if (autoRowCheck && s.sel[i] !== undefined) {
+        window.checkRow(i, true);
+        return;
+      }
+      renderQ();
+    };
+
+    function checkAllCurrentQuestion() {
+      ensureAudio();
+      const q = qs[qi], s = st[qi];
+      if (s.done) return;
+      let okCount = 0, gradableCount = 0;
+      q.statements.forEach((item, i) => {
+        const picked = s.sel[i];
+        if (item.answer === null) {
+          s.checked[i] = true;
+          s.marks[i] = "skip";
+          return;
+        }
+        gradableCount++;
+        const ok = picked === item.answer;
+        if (!s.checked[i] && ok) score++;
+        s.checked[i] = true;
+        if (picked === true) s.marks[i] = ok ? "ok-t" : "bad-t";
+        else if (picked === false) s.marks[i] = ok ? "ok-f" : "bad-f";
+        else s.marks[i] = "bad-f";
+        if (ok) okCount++;
+      });
+      s.done = true;
+      s.okCount = okCount;
+      s.gradableCount = gradableCount;
+      s.allOk = gradableCount > 0 && okCount === gradableCount;
+      s.allBad = gradableCount > 0 && okCount === 0;
+      if (s.allOk) soundOk();
+      else if (s.allBad) soundBad();
+      renderQ();
+    }
+
+    $("btnCheck").onclick = checkAllCurrentQuestion;
+    $("btnRevealAns").onclick = () => {
+      const s = st[qi];
+      if (!s) return;
+      s.showAnswers = !s.showAnswers;
+      renderQ();
+    };
+    $("btnPrev").onclick = () => { if (qi > 0) { qi--; timerPaused = false; resetTimerTick(); renderQ(); } };
+    $("btnNext").onclick = () => {
+      if (qi + 1 < qs.length) { qi++; timerPaused = false; resetTimerTick(); renderQ(); }
+      else { alert(`Xong! Điểm: ${score}`); $("btnBack").click(); }
+    };
+    $("btnBack").onclick = () => {
+      timerPaused = false;
+      $("wrapCard").classList.remove("all-ok", "all-bad");
+      $("game").classList.add("hidden");
+      $("setup").classList.remove("hidden");
+    };
+    $("btnSample").onclick = () => { rows = SAMPLE.flatMap(x => x.statements); $("packName").value = "Mẫu"; updateCount(); showMsg("Đã nạp mẫu."); };
+    $("btnSave").onclick = () => { if (!rows.length) return showMsg("Chưa có dữ liệu để lưu.", true); const p = getPacks(); p.unshift({ name: $("packName").value || "Gói mới", rows }); setPacks(p); showMsg("Đã lưu gói."); };
+    $("btnStart").onclick = start;
+    $("chunkSize").onchange = updateCount;
+    $("totalItemsInput").onchange = updateCount;
+    $("btnPause").onclick = () => { timerPaused = !timerPaused; resetTimerTick(); renderTimer(); };
+    $("btnSub5").onclick = () => {
+      if (qLimitSec <= 0) return;
+      st[qi].timeLeft = Math.max(0, (st[qi].timeLeft ?? qLimitSec) - 5);
+      renderQ();
+    };
+    $("btnAdd5").onclick = () => {
+      if (qLimitSec <= 0) return;
+      st[qi].timeLeft = (st[qi].timeLeft ?? qLimitSec) + 5;
+      renderQ();
+    };
+    $("btnResetTimer").onclick = () => {
+      if (qLimitSec <= 0) return;
+      st[qi].timeLeft = qLimitSec;
+      timerPaused = false;
+      renderQ();
+    };
+    $("btnAutoRow").onclick = () => {
+      autoRowCheck = !autoRowCheck;
+      ensureAudio();
+      $("btnAutoRow").classList.toggle("active-auto", autoRowCheck);
+      $("btnAutoRow").textContent = autoRowCheck ? "⚡ Tự kiểm tra từng ý: BẬT" : "⚡ Tự kiểm tra từng ý: TẮT";
+    };
+    $("btnSound").onclick = () => {
+      soundOn = !soundOn;
+      if (soundOn) ensureAudio();
+      $("btnSound").textContent = soundOn ? "🔊 Âm thanh: BẬT" : "🔇 Âm thanh: TẮT";
+    };
+
+    let lastTimerTick = Date.now();
+    let timerCarryMs = 0;
+
+    function syncTimerState() {
+      const now = Date.now();
+      const deltaMs = Math.max(0, now - lastTimerTick);
+      lastTimerTick = now;
+
+      if ($("game").classList.contains("hidden")) {
+        timerCarryMs = 0;
+        return;
+      }
+      const s = st[qi];
+      if (!s || s.done || timerPaused || qLimitSec <= 0) {
+        timerCarryMs = 0;
+        return;
+      }
+
+      timerCarryMs += deltaMs;
+      const elapsedSec = Math.floor(timerCarryMs / 1000);
+      if (elapsedSec > 0) {
+        timerCarryMs -= elapsedSec * 1000;
+        const currentLeft = typeof s.timeLeft === "number" ? s.timeLeft : qLimitSec;
+        s.timeLeft = Math.max(0, currentLeft - elapsedSec);
+        qLeftSec = s.timeLeft;
+        renderTimer();
+        if (s.timeLeft === 0) {
+          checkAllCurrentQuestion();
+        }
+      }
+    }
+
+    setInterval(syncTimerState, 250);
+    document.addEventListener("visibilitychange", () => {
+      lastTimerTick = Date.now();
+      if (!document.hidden) syncTimerState();
+    });
+
+    renderPacks();
+    updateCount();
+  </script>
+</body>
+</html>
