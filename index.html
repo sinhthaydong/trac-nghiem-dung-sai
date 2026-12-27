@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SINHHOCTHAYDONG — Đúng / Sai</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    body { min-height: 100vh; padding: 20px; background: #dcfce7; color: #0f172a; }
+    .wrap { max-width: 1000px; margin: 0 auto; background: #fff; border-radius: 18px; padding: 24px; box-shadow: 0 10px 25px rgba(0,0,0,.08); transition: background .2s, box-shadow .2s; }
+    .wrap.all-ok { background: #f0fdf4; box-shadow: 0 0 0 4px #16a34a, 0 14px 30px rgba(22, 163, 74, .22); }
+    .wrap.all-bad { background: #fef2f2; box-shadow: 0 0 0 5px #7f1d1d, 0 14px 30px rgba(127, 29, 29, .32); }
+    .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 16px; }
+    h1 { color: #166534; font-size: 1.55rem; }
+    .upload { display: block; border: 2px dashed #22c55e; background: #f0fdf4; border-radius: 14px; padding: 20px; text-align: center; cursor: pointer; margin-bottom: 14px; font-weight: 700; color: #166534; }
+    .upload input { display: none; }
+    .box { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 12px; padding: 14px; margin-bottom: 14px; transition: background .2s, border-color .2s, color .2s; }
+    .box.all-ok { background: #16a34a !important; border-color: #14532d !important; color: #ffffff !important; }
+    .box.all-bad { background: #7f1d1d !important; border-color: #450a0a !important; color: #ffffff !important; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    input[type="text"] { flex: 1; min-width: 200px; padding: 9px 12px; border: 1px solid #94a3b8; border-radius: 10px; }
+    select { padding: 7px 10px; border: 1px solid #94a3b8; border-radius: 8px; background: #fff; font-weight: 600; }
+    button { border: none; border-radius: 10px; padding: 9px 14px; font-weight: 700; cursor: pointer; background: #0284c7; color: #fff; }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    .g { background: #15803d; } .r { background: #dc2626; } .s { background: #475569; } .o { background: #fff; color: #0f172a; border: 2px solid #cbd5e1; }
+    .pack { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; background: #fff; border: 1px solid #e2e8f0; border-left: 4px solid #15803d; border-radius: 10px; padding: 10px 12px; margin-top: 8px; }
+    .msg { margin-bottom: 12px; padding: 10px 12px; border-radius: 10px; background: #eff6ff; color: #1e3a8a; font-weight: 600; display: none; white-space: pre-wrap; }
+    .msg.warn { background: #fef3c7; color: #78350f; border: 1px solid #f59e0b; }
+    .table-wrap { border-radius: 12px; padding: 4px; transition: background .2s, box-shadow .2s; }
+    .table-wrap.all-ok { background: #16a34a; box-shadow: 0 0 0 3px #14532d; }
+    .table-wrap.all-bad { background: #7f1d1d; box-shadow: 0 0 0 4px #450a0a; }
+    .table-wrap.all-ok tbody tr td { background: #dcfce7; color: #14532d; border-color: #16a34a; }
+    .table-wrap.all-bad tbody tr td { background: #fee2e2; color: #7f1d1d; border-color: #7f1d1d; }
+    table { width: 100%; border-collapse: collapse; margin-top: 4px; background: #fff; border-radius: 10px; overflow: hidden; }
+    th, td { border: 1px solid #cbd5e1; padding: 10px 12px; text-align: left; }
+    th { background: #e0f2fe; color: #0369a1; }
+    .c { text-align: center; width: 120px; }
+    .ans { width: 84px; height: 42px; }
+    .ok { background: #16a34a !important; color: #ffffff !important; border: 2px solid #14532d !important; }
+    .bad { background: #7f1d1d !important; color: #ffffff !important; border: 2px solid #450a0a !important; }
+    .key-hint { font-size: 0.85rem; color: #475569; margin-top: 4px; }
+    .feedback-banner { margin-top: 10px; padding: 10px 14px; border-radius: 10px; font-weight: 800; display: none; }
+    .feedback-banner.all-ok { display: block; background: #15803d; color: #fff; }
+    .feedback-banner.all-bad { display: block; background: #7f1d1d; color: #fff; }
+    .feedback-banner.partial { display: block; background: #fef3c7; color: #78350f; border: 1px solid #f59e0b; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap" id="wrapCard">
+    <div class="top">
+      <h1>SINHHOCTHAYDONG — ĐÚNG / SAI</h1>
+      <button type="button" class="o" id="btnSound">🔊 Âm thanh: BẬT</button>
+    </div>
+
+    <section id="setup">
+      <label class="upload">
+        Chọn file Word (.docx) bảng TT | Phát biểu | Đúng | Sai
+        <input type="file" id="fileDocx" accept=".docx" />
+      </label>
+      <div class="msg" id="msg"></div>
+
+      <div class="box">
+        <div class="row">
+          <input type="text" id="packName" placeholder="Tên gói câu hỏi..." />
+          <button type="button" class="g" id="btnSave">Lưu gói</button>
+          <button type="button" class="s" id="btnSample">2 câu mẫu</button>
+          <button type="button" class="g" id="btnStart">BẮT ĐẦU (<span id="cnt">2</span>)</button>
+        </div>
+        <div class="row" style="margin-top:10px;">
+          <label>Số ý/câu:
+            <select id="chunkSize">
+              <option value="5" selected>5 ý</option>
+              <option value="15">15 ý</option>
+            </select>
+          </label>
+        </div>
+        <div id="packs"></div>
+      </div>
+    </section>
+
+    <section id="game" class="hidden">
+      <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+        <strong id="hud">Câu 1/1 | Điểm: 0</strong>
+        <div class="row">
+          <button type="button" class="s" id="btnBack">Đổi đề</button>
+          <button type="button" class="o" id="btnPrev">← Câu trước</button>
+          <button type="button" id="btnCheck">Kiểm tra đáp án</button>
+          <button type="button" class="g" id="btnNext">Câu sau →</button>
+        </div>
+      </div>
+      <div class="box" id="lead"></div>
+      <div class="feedback-banner" id="feedbackBanner"></div>
+      <div class="table-wrap" id="tableWrap">
+        <table>
+          <thead><tr><th>Phát biểu</th><th class="c">ĐÚNG</th><th class="c">SAI</th></tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const KEY = "SUNH_DS_MIN_V3";
+    const SAMPLE = [
+      { lead: "Câu 1 (Mẫu)", statements: [
+        { label: "1", text: "Ti thể tạo ATP cho tế bào.", answer: true },
+        { label: "2", text: "Màng sinh chất chỉ có ở thực vật.", answer: false },
+        { label: "3", text: "Lục lạp quang hợp ở mô xanh.", answer: true },
+        { label: "4", text: "Ribôxôm tổng hợp prôtêin.", answer: true },
+        { label: "5", text: "Nhân chứa ADN ở tế bào nhân thực.", answer: true }
+      ]},
+      { lead: "Câu 2 (Mẫu)", statements: [
+        { label: "6", text: "Động mạch chủ mang máu giàu O2.", answer: true },
+        { label: "7", text: "Mao mạch trao đổi khí và chất.", answer: true },
+        { label: "8", text: "Hồng cầu tạo kháng thể.", answer: false },
+        { label: "9", text: "Cơ hoành co khi hít vào.", answer: true },
+        { label: "10", text: "Tĩnh mạch phổi mang máu giàu CO2.", answer: false }
+      ]}
+    ];
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+    const markRe = /^(x|✓|✔|v|true|đúng|1|\[\s*[x✓✔vđ]\s*\]|\(\s*[x✓✔vđ]\s*\))$/i;
+
+    let rows = [], qs = [], st = [], qi = 0, score = 0, soundOn = true, audioCtx = null;
+
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playTone(freq, dur, delay = 0, type = "triangle", gainPeak = 0.16) {
+      if (!soundOn) return;
+      try {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const t = ctx.currentTime + delay;
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = type;
+        o.frequency.setValueAtTime(freq, t);
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.exponentialRampToValueAtTime(gainPeak, t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        o.connect(g);
+        g.connect(ctx.destination);
+        o.start(t);
+        o.stop(t + dur + 0.03);
+      } catch {}
+    }
+    const soundOk = () => {
+      playTone(784, 0.16, 0, "triangle", 0.18);
+      playTone(1046.5, 0.28, 0.12, "triangle", 0.2);
+    };
+    const soundBad = () => {
+      playTone(190, 0.22, 0, "sawtooth", 0.18);
+      playTone(110, 0.36, 0.16, "sawtooth", 0.22);
+    };
+
+    function showMsg(t, isWarn = false) {
+      const e = $("msg");
+      e.textContent = t;
+      e.className = "msg" + (isWarn ? " warn" : "");
+      e.style.display = "block";
+    }
+    function getPacks() { try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch { return []; } }
+    function setPacks(p) { localStorage.setItem(KEY, JSON.stringify(p)); renderPacks(); }
+
+    function groupQs(title, arr, size) {
+      const out = [];
+      for (let i = 0; i < arr.length; i += size) {
+        out.push({ lead: `${title} — Câu ${out.length + 1}`, statements: arr.slice(i, i + size) });
+      }
+      return out;
+    }
+
+    function updateCount() {
+      const size = Number($("chunkSize").value) || 5;
+      const totalRows = rows.length || 10;
+      $("cnt").textContent = Math.ceil(totalRows / size);
+    }
+
+    function renderPacks() {
+      const ps = getPacks();
+      $("packs").innerHTML = ps.length ? ps.map((p, i) => `
+        <div class="pack">
+          <strong>${esc(p.name)} (${p.rows.length} ý)</strong>
+          <div class="row">
+            <button type="button" class="g" onclick="playPack(${i})">Chơi</button>
+            <button type="button" class="r" onclick="delPack(${i})">Xóa</button>
+          </div>
+        </div>`).join("") : "<div style='margin-top:8px;color:#64748b;'>Chưa có gói lưu.</div>";
+    }
+    window.playPack = (i) => { const p = getPacks()[i]; if (!p) return; rows = p.rows; $("packName").value = p.name; updateCount(); start(); };
+    window.delPack = (i) => { const p = getPacks(); p.splice(i, 1); setPacks(p); };
+
+    $("fileDocx").onchange = async (e) => {
+      const f = e.target.files?.[0]; if (!f) return;
+      try {
+        const zip = await JSZip.loadAsync(await f.arrayBuffer());
+        const entry = zip.file("word/document.xml");
+        if (!entry) return showMsg("File .docx không có word/document.xml.", true);
+        const xml = await entry.async("text");
+        const doc = new DOMParser().parseFromString(xml, "application/xml");
+        const txt = (n) => Array.from(n.getElementsByTagNameNS("*", "t")).map(x => x.textContent || "").join("").trim();
+        const parsed = [];
+        let missingKey = 0;
+
+        for (const tr of doc.getElementsByTagNameNS("*", "tr")) {
+          const c = Array.from(tr.getElementsByTagNameNS("*", "tc")).map(txt);
+          if (c.length < 2 || !c[1] || (c[0].toLowerCase() === "tt" && c[1].toLowerCase().includes("phát biểu"))) continue;
+          const isTrue = markRe.test((c[2] || "").trim());
+          const isFalse = markRe.test((c[3] || "").trim());
+          let answer = null;
+          if (isTrue && !isFalse) answer = true;
+          else if (isFalse && !isTrue) answer = false;
+          else missingKey++;
+          parsed.push({ label: c[0] || String(parsed.length + 1), text: c[1], answer });
+        }
+
+        if (!parsed.length) return showMsg("Không đọc được bảng TT | Phát biểu | Đúng | Sai trong file .docx.", true);
+        rows = parsed;
+        $("packName").value = f.name.replace(/\.docx$/i, "");
+        updateCount();
+        if (missingKey > 0) {
+          showMsg(`Đã đọc ${rows.length} phát biểu. Cảnh báo: ${missingKey} ý chưa có khóa (hoặc đánh dấu cả 2 cột) nên sẽ không cộng điểm nếu chưa điền khóa.`, true);
+        } else {
+          showMsg(`Đã đọc đủ khóa cho ${rows.length} phát biểu từ bảng Word.`);
+        }
+      } catch (err) { showMsg("Lỗi đọc file: " + err.message, true); }
+      e.target.value = "";
+    };
+
+    function start() {
+      ensureAudio();
+      const size = Number($("chunkSize").value) || 5;
+      qs = rows.length ? groupQs($("packName").value || "Đề", rows, size) : SAMPLE;
+      st = qs.map(() => ({ sel: {}, done: false, allOk: false, allBad: false, okCount: 0, gradableCount: 0, marks: [] }));
+      qi = 0; score = 0;
+      $("setup").classList.add("hidden"); $("game").classList.remove("hidden");
+      renderQ();
+    }
+
+    function applyFeedbackClasses(s) {
+      const isOk = Boolean(s.done && s.allOk);
+      const isBad = Boolean(s.done && s.allBad);
+      $("wrapCard").classList.toggle("all-ok", isOk);
+      $("wrapCard").classList.toggle("all-bad", isBad);
+      $("lead").classList.toggle("all-ok", isOk);
+      $("lead").classList.toggle("all-bad", isBad);
+      $("tableWrap").classList.toggle("all-ok", isOk);
+      $("tableWrap").classList.toggle("all-bad", isBad);
+
+      const banner = $("feedbackBanner");
+      banner.className = "feedback-banner";
+      if (!s.done) {
+        banner.textContent = "";
+        return;
+      }
+      if (isOk) {
+        banner.classList.add("all-ok");
+        banner.textContent = `✓ Đúng toàn bộ câu (${s.okCount}/${s.gradableCount} ý)`;
+      } else if (isBad) {
+        banner.classList.add("all-bad");
+        banner.textContent = `✗ Sai toàn bộ câu (0/${s.gradableCount} ý)`;
+      } else {
+        banner.classList.add("partial");
+        banner.textContent = `Đúng ${s.okCount}/${s.gradableCount} ý`;
+      }
+    }
+
+    function renderQ() {
+      const q = qs[qi], s = st[qi];
+      $("hud").textContent = `Câu ${qi + 1}/${qs.length} | Điểm: ${score}`;
+      $("lead").textContent = q.lead;
+      applyFeedbackClasses(s);
+      $("btnPrev").disabled = qi <= 0;
+      $("btnCheck").disabled = s.done;
+      $("btnNext").textContent = qi + 1 < qs.length ? "Câu sau →" : "Hoàn thành →";
+
+      $("tbody").innerHTML = q.statements.map((item, i) => {
+        const mk = s.marks[i] || "";
+        const keyText = s.done
+          ? (item.answer === null ? "Chưa có khóa (không chấm)" : `Đáp án: ${item.answer ? "ĐÚNG" : "SAI"}`)
+          : "";
+        return `
+          <tr>
+            <td>
+              <strong>${esc(item.label)}.</strong> ${esc(item.text)}
+              ${keyText ? `<div class="key-hint">${esc(keyText)}</div>` : ""}
+            </td>
+            <td class="c"><button type="button" class="ans ${s.sel[i]===true?'g':''} ${mk==='ok-t'?'ok':mk==='bad-t'?'bad':''}" ${s.done?'disabled':''} onclick="pick(${i},true)">ĐÚNG</button></td>
+            <td class="c"><button type="button" class="ans ${s.sel[i]===false?'r':''} ${mk==='ok-f'?'ok':mk==='bad-f'?'bad':''}" ${s.done?'disabled':''} onclick="pick(${i},false)">SAI</button></td>
+          </tr>`;
+      }).join("");
+    }
+    window.pick = (i, v) => {
+      ensureAudio();
+      if (st[qi].done) return;
+      st[qi].sel[i] = st[qi].sel[i] === v ? undefined : v;
+      renderQ();
+    };
+
+    $("btnCheck").onclick = () => {
+      ensureAudio();
+      const q = qs[qi], s = st[qi];
+      if (s.done) return;
+      s.done = true; s.marks = [];
+      let okCount = 0, gradableCount = 0;
+      q.statements.forEach((item, i) => {
+        const picked = s.sel[i];
+        if (item.answer === null) {
+          s.marks[i] = "";
+          return;
+        }
+        gradableCount++;
+        const ok = picked === item.answer;
+        if (ok) { score++; okCount++; }
+        if (picked === true) s.marks[i] = ok ? "ok-t" : "bad-t";
+        else if (picked === false) s.marks[i] = ok ? "ok-f" : "bad-f";
+        else s.marks[i] = "";
+      });
+      s.okCount = okCount;
+      s.gradableCount = gradableCount;
+      s.allOk = gradableCount > 0 && okCount === gradableCount;
+      s.allBad = gradableCount > 0 && okCount === 0;
+      if (s.allOk) soundOk();
+      else if (s.allBad) soundBad();
+      renderQ();
+    };
+
+    $("btnPrev").onclick = () => { if (qi > 0) { qi--; renderQ(); } };
+    $("btnNext").onclick = () => {
+      if (qi + 1 < qs.length) { qi++; renderQ(); }
+      else { alert(`Xong! Điểm: ${score}`); $("btnBack").click(); }
+    };
+    $("btnBack").onclick = () => {
+      $("wrapCard").classList.remove("all-ok", "all-bad");
+      $("game").classList.add("hidden");
+      $("setup").classList.remove("hidden");
+    };
+    $("btnSample").onclick = () => { rows = SAMPLE.flatMap(x => x.statements); $("packName").value = "Mẫu"; updateCount(); showMsg("Đã nạp mẫu."); };
+    $("btnSave").onclick = () => { if (!rows.length) return showMsg("Chưa có dữ liệu để lưu.", true); const p = getPacks(); p.unshift({ name: $("packName").value || "Gói mới", rows }); setPacks(p); showMsg("Đã lưu gói."); };
+    $("btnStart").onclick = start;
+    $("chunkSize").onchange = updateCount;
+    $("btnSound").onclick = () => {
+      soundOn = !soundOn;
+      if (soundOn) ensureAudio();
+      $("btnSound").textContent = soundOn ? "🔊 Âm thanh: BẬT" : "🔇 Âm thanh: TẮT";
+    };
+    renderPacks();
+    updateCount();
+  </script>
+</body>
+</html>
