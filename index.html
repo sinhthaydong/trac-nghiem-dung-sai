@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SINHHOCTHAYDONG — Trắc nghiệm Đúng / Sai</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
+  <style>
+    :root {
+      --bg-a: #dcfce7;
+      --bg-b: #bbf7d0;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --green: #15803d;
+      --green-dark: #166534;
+      --blue: #0284c7;
+      --blue-dark: #0369a1;
+      --amber: #d97706;
+      --amber-dark: #b45309;
+      --ok-bg: #dcfce7;
+      --bad-bg: #fee2e2;
+      --bad-text: #b91c1c;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", Tahoma, sans-serif; }
+    body {
+      min-height: 100vh;
+      padding: 20px;
+      background: linear-gradient(135deg, var(--bg-a), var(--bg-b));
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+    .box {
+      width: 100%;
+      max-width: 1040px;
+      background: var(--card);
+      border-radius: 20px;
+      padding: 26px;
+      box-shadow: 0 14px 32px rgba(15, 23, 42, 0.12);
+    }
+    header {
+      text-align: center;
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+      border-bottom: 2px solid #e2e8f0;
+    }
+    header h1 { color: var(--green-dark); font-size: 1.8rem; }
+    header p { color: var(--muted); margin-top: 4px; }
+    .btn {
+      border: none; border-radius: 10px; padding: 10px 16px;
+      font-weight: 700; font-size: 0.95rem; cursor: pointer;
+      color: #fff; background: var(--blue); display: inline-flex;
+      align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn-green { background: var(--green); }
+    .btn-gray { background: #475569; }
+    .btn-red { background: #dc2626; }
+    .btn-outline { background: #fff; color: var(--text); border: 2px solid var(--border); }
+    .btn-sm { padding: 6px 11px; font-size: 0.86rem; }
+
+    .upload {
+      display: block; text-align: center; cursor: pointer;
+      border: 3px dashed #4ade80; background: #f0fdf4;
+      border-radius: 16px; padding: 24px 16px; margin-bottom: 16px;
+    }
+    .upload input { display: none; }
+    .upload strong { display: block; color: var(--green-dark); font-size: 1.15rem; }
+    .upload small { color: var(--muted); display: block; margin-top: 4px; }
+
+    .panel {
+      background: #f8fafc; border: 1px solid var(--border);
+      border-radius: 14px; padding: 16px; margin-bottom: 16px;
+    }
+    .panel h3 { color: var(--green-dark); margin-bottom: 10px; font-size: 1.05rem; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .row input[type="text"] {
+      flex: 1; min-width: 220px; padding: 10px 12px;
+      border: 1.5px solid var(--border); border-radius: 10px; background: #fff;
+    }
+    .packs { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+    .pack {
+      background: #fff; border: 1px solid #e2e8f0; border-left: 5px solid var(--green);
+      border-radius: 10px; padding: 10px 14px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+    }
+    .pack small { display: block; color: var(--muted); }
+
+    .settings { justify-content: center; }
+    .chip {
+      background: #fff; border: 1px solid var(--border); border-radius: 10px;
+      
