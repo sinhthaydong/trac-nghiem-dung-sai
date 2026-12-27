@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trắc nghiệm Đúng Sai — KTTX</title>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js" defer></script>
+  <style>
+    :root {
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --primary: #0284c7;
+      --primary-dark: #0369a1;
+      --header-bg: #e0f2fe;
+      --header-text: #0369a1;
+      --green: #16a34a;
+      --green-dark: #15803d;
+      --amber: #d97706;
+      --amber-dark: #b45309;
+      --ok-bg: #dcfce7;
+      --bad-bg: #fee2e2;
+      --bad-text: #b91c1c;
+      --radius: 16px;
+      --shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 4px 10px -6px rgba(15, 23, 42, 0.05);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: linear-gradient(135deg, #dcfce7 0%, #f0f9ff 50%, #fef9c3 100%);
+      color: var(--text);
+      min-height: 100vh;
+      font-size: 17px;
+      line-height: 1.45;
+    }
+    .app-shell { max-width: 1140px; margin: 0 auto; padding: 16px 18px 56px; }
+    .top-bar, .panel, .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+    .top-bar {
+      padding: 14px 18px; display: flex; flex-wrap: wrap; align-items: center;
+      justify-content: space-between; gap: 12px; margin-bottom: 14px;
+    }
+    .brand-group { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .brand-title { font-size: 1.25rem; font-weight: 800; color: var(--primary-dark); margin: 0; }
+    .topic-badge {
+      background: var(--header-bg); color: var(--header-text);
+      font-weight: 700; font-size: 0.9rem; padding: 4px 12px; border-radius: 999px;
+    }
+    .hud-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .hud-pill {
+      background: var(--surface-soft); border: 2px solid var(--border);
+      border-radius: 12px; padding: 6px 11px; display: flex; align-items: center;
+      gap: 5px; font-weight: 700; font-size: 0.95rem;
+    }
+    .hud-pill.timer-danger { background: var(--bad-bg); border-color: #dc2626; color: var(--bad-text); }
+    .panel { padding: 18px; margin-bottom: 14px; }
+    .panel-title { margin: 0 0 10px; font-size: 1.1rem; font-weight: 800; }
+    .upload-dropzone {
+      border: 2.5px dashed #16a34a; background: #f0fdf4;
+      border-radius: 14px; padding: 20px; text-align: center; cursor: pointer;
+    }
+    .upload-dropzone.dragover { background: #dcfce7; border-color: var(--green-dark); }
+    .upload-dropzone strong { display: block; font-size: 1.12rem; color: var(--green-dark); }
+    .upload-dropzone small { color: var(--muted); }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; margin-top: 14px; }
+    textarea, input[type="text"], input[type="number"] {
+      width: 100%; border: 1.5px solid var(--border); border-radius: 10px;
+      padding: 10px 12px; font-size: 0.98rem; font-family: inherit; background: #fff; color: var(--text);
+    }
+    textarea { min-height: 120px; resize: vertical; }
+    .btn {
+      border: 2px solid transparent; border-radius: 11px; padding: 8px 14px;
+      font-size: 0.95rem; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-mini { padding: 4px 8px; font-size: 0.84rem; border-radius: 8px; background: #fff; border-color: var(--border); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-success { background: var(--green); color: #fff; }
+    .btn-danger { background: #dc2626; color: #fff; }
+    .btn-outline { background: #fff; border-color: var(--border); color: var(--text); }
+    .pack-list { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+    .pack-item {
+      border: 1.5px solid var(--border); border-radius: 12px; padding: 12px 14px;
+      background: var(--surface-soft); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .pack-meta { font-size: 0.88rem; color: var(--muted); }
+    .preview-strip { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+    .preview-thumb { width: 110px; border: 1.5px solid var(--border); border-radius: 10px; padding: 4px; text-align: center; font-size: 0.76rem; background: #fff; }
+    .preview-thumb img { width: 100%; height: 72px; object-fit: cover; border-radius: 6px; }
+    .settings-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 0.94rem; }
+    .settings-box {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--surface-soft); border: 1.5px solid var(--border); border-radius: 11px; padding: 6px 10px; font-weight: 600;
+    }
+    .settings-box input[type="number"] { width: 64px; padding: 4px 6px; text-align: center; font-weight: 700; }
+    .card { padding: 22px; }
+    .lead-box {
+      background: #f0f9ff; border-left: 6px solid var(--primary);
+      border-radius: 12px; padding: 14px 18px; margin-bottom: 16px; font-size: 1.12rem; font-weight: 600;
+    }
+    .lead-images { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+    .lead-images img { max-height: 260px; max-width: 100%; border-radius: 12px; border: 2px solid var(--border); background: #fff; }
+    .table-wrap { overflow-x: auto; border-radius: 14px; background: #e2e8f0; padding: 10px 12px 14px; }
+    table.quiz-table { width: 100%; border-collapse: separate; border-spacing: 0 10px; min-width: 620px; }
+    table.quiz-table th {
+      background: var(--header-bg); color: var(--header-text); padding: 14px 16px;
+      text-align: center; text-transform: uppercase; letter-spacing: 0.04em;
+      font-weight: 800; border: 2px solid #7dd3fc; border-radius: 12px;
+    }
+    table.quiz-table th.center { width: 150px; }
+    table.quiz-table tbody tr.stmt-row td {
+      background: #fff; padding: 15px 18px; vertical-align: middle;
+      border-top: 2px solid var(--border); border-bottom: 2px solid var(--border);
+    }
+    table.quiz-table tbody tr.stmt-row:nth-child(even) td { background: #f0f9ff; }
+    table.quiz-table tbody tr.stmt-row td:first-child { border-left: 2px solid var(--border); border-radius: 14px 0 0 14px; }
+    table.quiz-table tbody tr.stmt-row td:last-child { border-right: 2px solid var(--border); border-radius: 0 14px 14px 0; }
+    .stmt-flex { display: flex; align-items: center; gap: 12px; }
+    .stmt-label {
+      width: 36px; height: 36px; border-radius: 50%; background: #bae6fd; color: var(--primary-dark);
+      display: inline-flex; align-items: center; justify-content: center; font-weight: 800; flex-shrink: 0;
+    }
+    .stmt-text { font-size: 1.1rem; font-weight: 600; }
+    .choice-cell { text-align: center; width: 150px; }
+    .choice-btn {
+      width: 96px; height: 58px; border-radius: 14px; border: 3px solid var(--border);
+      background: #fff; color: var(--text); font-size: 1.05rem; font-weight: 800; cursor: pointer;
+    }
+    .choice-btn.selected-true { background: var(--primary); border-color: var(--primary-dark); color: #fff; }
+    .choice-btn.selected-false { background: var(--amber); border-color: var(--amber-dark); color: #fff; }
+    .choice-btn.mark-ok {
+      background: var(--ok-bg) !important; border-color: var(--green-dark) !important;
+      color: var(--green-dark) !important; font-size: 1.6rem; font-weight: 900;
+    }
+    .choice-btn.mark-bad {
+      background: var(--bad-bg) !important; border-color: var(--bad-text) !important;
+      color: var(--bad-text) !important; font-size: 1.6rem; font-weight: 900;
+    }
+    .action-footer { margin-top: 18px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .btn-giant { padding: 14px 24px; font-size: 1.12rem; border-radius: 15px; }
+    .end-screen { text-align: center; padding: 30px 18px; }
+    .score-big { font-size: 3.2rem; font-weight: 900; color: var(--primary-dark); margin: 8px 0; }
+    .praise-text { font-size: 1.3rem; font-weight: 700; color: var(--green-dark); margin-bottom: 16px; }
+    .status-msg { margin-top: 8px; font-size: 0.92rem; font-weight: 700; color: var(--primary-dark); }
+    .sound-float { position: fixed; right: 16px; bottom: 16px; z-index: 40; box-shadow: var(--shadow); }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="brand-group">
+        <h1 class="brand-title">Trắc nghiệm Đúng Sai</h1>
+        <span class="topic-badge" id="topicBadge">KTTX</span>
+        <button type="button" class="btn btn-outline" id="btnToggleImporter">📥 Nhập đề / Kho gói</button>
+      </div>
+      <div class="hud-group">
+        <div class="hud-pill" id="qCounter">Câu 1/2</div>
+        <div class="hud-pill" id="scoreHud">Điểm: 0</div>
+        <div class="hud-pill" id="qTimerPill">
+          <span>⏱ Câu:</span><span id="qTimerText">45s</span>
+          <button type="button" class="btn-mini" id="btnToggleQTimer">⏸</button>
+          <button type="button" class="btn-mini" id="btnSubSec">-5s</button>
+          <button type="button" class="btn-mini" id="btnAddSec">+5s</button>
+        </div>
+        <div class="hud-pill">
+          <span>📚 Tổng:</span><span id="totalTimerText">05:00</span>
+          <button type="button" class="btn-mini" id="btnSubMin">-1p</button>
+          <button type="button" class="btn-mini" id="btnAddMin">+1p</button>
+        </div>
+      </div>
+    </header>
+
+    <section class="panel hidden" id="importerPanel">
+      <h2 class="panel-title">📥 Tải đề lên (Word .docx, PDF .pdf, Ảnh)</h2>
+      <div class="upload-dropzone" id="dropzone">
+        <strong>Bấm vào đây hoặc kéo thả file .docx, .pdf hoặc Ảnh</strong>
+        <small>Đọc trực tiếp .docx và .pdf trên trình duyệt</small>
+        <input type="file" id="fileInput" accept=".docx,.pdf,image/*" multiple hidden />
+      </div>
+      <div class="status-msg" id="importStatus"></div>
+      <div class="preview-strip" id="imagePreviewStrip"></div>
+      <div class="grid-2">
+        <div>
+          <textarea id="rawTextInput" placeholder="Câu 1: ...&#10;a) ... [Đ]&#10;b) ... [S]"></textarea>
+          <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:8px;">
+            <button type="button" class="btn btn-primary" id="btnParseApply">Áp dụng đề & Chơi ngay</button>
+            <button type="button" class="btn btn-outline" id="btnAttachImagesToCurrent">Gắn ảnh vào câu hiện tại</button>
+          </div>
+        </div>
+        <div>
+          <div style="display:flex; gap:8px;">
+            <input type="text" id="packNameInput" placeholder="Đặt tên gói..." />
+            <button type="button" class="btn btn-success" id="btnSavePack">💾 Lưu gói</button>
+          </div>
+          <div class="pack-list" id="packList"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel settings-bar">
+      <div class="settings-box">
+        <span>⏱/câu:</span>
+        <button type="button" class="btn-mini" id="btnDecQSec">−</button>
+        <input type="number" id="inputQSec" min="5" max="600" value="45" />
+        <button type="button" class="btn-mini" id="btnIncQSec">+</button>
+      </div>
+      <div class="settings-box">
+        <span>Số ý:</span>
+        <button type="button" class="btn-mini" id="btnDecStmt">−</button>
+        <strong id="stmtCountLabel">5 ý</strong>
+        <button type="button" class="btn-mini" id="btnIncStmt">+</button>
+      </div>
+      <label class="settings-box"><input type="checkbox" id="chkAutoCheck" /> Tự nhận đáp án</label>
+      <label class="settings-box"><input type="checkbox" id="chkShuffle" /> Trộn câu</label>
+    </section>
+
+    <main class="card" id="gameScreen">
+      <div class="lead-box" id="leadBox"></div>
+      <div class="lead-images hidden" id="leadImages"></div>
+      <div class="table-wrap">
+        <table class="quiz-table">
+          <thead>
+            <tr>
+              <th>NỘI DUNG PHÁT BIỂU</th>
+              <th class="center">ĐÚNG</th>
+              <th class="center">SAI</th>
+            </tr>
+          </thead>
+          <tbody id="statementBody"></tbody>
+        </table>
+      </div>
+      <div class="action-footer">
+        <div id="questionSummary" style="font-weight:700; color:var(--muted);">Đã chọn: 0/5 ý</div>
+        <div style="display:flex; flex-wrap:wrap; gap:10px;">
+          <button type="button" class="btn btn-outline btn-giant" id="btnPrev">← Câu trước</button>
+          <button type="button" class="btn btn-primary btn-giant" id="btnCheck">KIỂM TRA ĐÁP ÁN</button>
+          <button type="button" class="btn btn-success btn-giant hidden" id="btnNext">Câu tiếp theo →</button>
+        </div>
+      </div>
+    </main>
+
+    <section class="card end-screen hidden" id="endScreen">
+      <h2>Hoàn thành bài kiểm tra!</h2>
+      <div class="score-big" id="finalScore">0 điểm</div>
+      <div class="praise-text" id="finalPraise"></div>
+      <button type="button" class="btn btn-primary btn-giant" id="btnReplay">Chơi lại</button>
+    </section>
+  </div>
+
+  <button type="button" class="btn btn-outline sound-float" id="btnSound">🔊 Âm thanh: BẬT</button>
+
+  <script>
+    const cloneData = (obj) => (typeof structuredClone === "function" ? structuredClone(obj) : JSON.parse(JSON.stringify(obj)));
+    const STORAGE_KEY = "SUNHHOCTHAYDONG_DUNG_SAI_PACKS_V1";
+    const DEFAULT_DATA = {
+      topic: "KTTX",
+      defaultTotalSeconds: 300,
+      questions: [
+        {
+          lead: "Câu 1: Quan sát cấu tạo và chức năng của tế bào nhân thực trong bài kiểm tra KTTX.",
+          images: [],
+          statements: [
+            { label: "a", text: "Ti thể là bào quan tham gia chuyển hóa năng lượng cung cấp ATP cho tế bào.", answer: true },
+            { label: "b", text: "Màng sinh chất chỉ có ở tế bào thực vật, không có ở tế bào động vật.", answer: false },
+            { label: "c", text: "Lục lạp thực hiện quá trình quang hợp ở các mô xanh của thực vật.", answer: true },
+            { label: "d", text: "Ribôxôm là nơi tổng hợp prôtêin của tế bào.", answer: true },
+            { label: "e", text: "Nhân tế bào chứa vật chất di truyền là ADN ở sinh vật nhân thực.", answer: true }
+          ]
+        },
+        {
+          lead: "Câu 2: Kiến thức về hệ tuần hoàn và hô hấp ở người.",
+          images: [],
+          statements: [
+            { label: "a", text: "Động mạch chủ mang máu giàu ôxi đi nuôi cơ thể.", answer: true },
+            { label: "b", text: "Mao mạch là nơi diễn ra sự trao đổi khí và chất dinh dưỡng.", answer: true },
+            { label: "c", text: "Hồng cầu có chức năng chính là tạo kháng thể chống vi khuẩn.", answer: false },
+            { label: "d", text: "Khi hít vào, cơ hoành co lại và hạ thấp xuống.", answer: true },
+            { label: "e", text: "Tĩnh mạch phổi
